@@ -595,6 +595,14 @@
 .pm-table .amt { width:20%; border-left:1px solid #333; }
 .pm-table tr:nth-child(-n+5) .amt { border-left:0; }
 .pm-table tr:nth-child(2) td { height:17mm; }
+    .pm-table tr:nth-child(3) td {
+    height: 17mm;
+}
+
+#out-pm-address {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
 .pm-table tr:nth-child(5) td { border-bottom:1px solid #333; }
 .pm-table .pm-grand-row td { border-top:1px solid #333; height:14mm; vertical-align:middle; font-weight:700; }
 .pm-grand-row .mid { border-left:1px solid #333; }
@@ -900,7 +908,7 @@
               <tr>
               <td class="lbl">ADDRESS</td>
               <td class="mid">
-                <div class="val" id="out-pm-address" style="white-space:pre-line;"></div>
+                <div class="val" id="out-pm-address"></div>
               </td>
               <td class="amt"></td>
             </tr>
