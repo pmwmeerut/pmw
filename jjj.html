@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proforma Invoice & Quotation Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Kalam:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #eef1f5;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --primary: #1e3a8a;
+      --text: #0f172a;
+      --muted: #475569;
+      --ink-blue: #163d8c;
+      --pm-head-bg: #c9c9c9;
+      --pm-lbl-bg: #e2e2e2;
+      --pmw-paper: #f6f6f6;
+      --pmw-to-bg: #e8e8e8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.38;
+    }
+
+    /* ---------- App Header (Print me hide hoga) ---------- */
+    .app-header {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .app-header h1 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: #fff;
+    }
+
+    /* ---------- Workspace ---------- */
+    .workspace {
+      max-width: 1400px;
+      margin: 18px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .step-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .selector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .select-card {
+      border: 2px solid var(--border);
+      border-radius: 7px;
+      padding: 9px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #f8fafc;
+    }
+
+    .select-card.active {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input,
+    textarea {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 54px;
+    }
+
+    /* ---------- Preview ---------- */
+    .preview-wrapper {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      padding-bottom: 36px;
+    }
+
+    /* ---------- Exact A4 Sheet ---------- */
+    .a4-page {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      color: #111111;
+      padding: 12mm 14mm 10mm 14mm;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .a4-page.is-pmw {
+      background: var(--pmw-paper);
+      padding: 14mm 15mm 10mm 15mm;
+    }
+
+    /* Writing Modes */
+    .val {
+      font-family: "Inter", Arial, sans-serif;
+      color: #111111;
+      font-weight: 500;
+    }
+
+    .a4-page.mode-handwritten .val {
+      font-family: "Kalam", cursive;
+      color: var(--ink-blue);
+      font-weight: 700;
+      font-size: 1.07em;
+      letter-spacing: 0.2px;
+    }
+
+    /* ============================================================
+       FIRM 1: PUNJAB MOBILITY PVT LTD (Exact Original Layout)
+       ============================================================ */
+    .pm-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .pm-logo {
+      max-height: 54px;
+      max-width: 195px;
+      object-fit: contain;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .pm-left-meta {
+      font-size: 10.5px;
+      line-height: 1.32;
+      font-weight: 600;
+    }
+
+    .pm-right-info {
+      text-align: center;
+      font-size: 10.5px;
+      line-height: 1.34;
+      padding-top: 8px;
+    }
+
+    .pm-right-info .company-name {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .pm-right-info .sub-dealer {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .pm-qrow {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      font-weight: 700;
+      margin: 6px 2px 5px;
+    }
+
+    .pm-qline {
+      display: inline-block;
+      min-width: 125px;
+      border-bottom: 1px dotted #333;
+      padding: 0 6px;
+    }
+
+    .pm-title-bar {
+      border: 1.2px solid #000;
+      border-bottom: none;
+      background: var(--pm-head-bg);
+      text-align: center;
+      font-weight: 800;
+      font-size: 12.5px;
+      padding: 3px 0;
+      letter-spacing: 0.4px;
+    }
+
+    .pm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.3px;
+    }
+
+    .pm-table td {
+      border: 1px solid #000;
+      padding: 3.4px 6px;
+      vertical-align: top;
+    }
+
+    .pm-table .lbl {
+      width: 24%;
+      background: var(--pm-lbl-bg);
+      font-weight: 700;
+      font-size: 9.4px;
+      text-transform: uppercase;
+    }
+
+    .pm-table .mid {
+      width: 55%;
+      background: #fff;
+    }
+
+    .pm-table .amt {
+      width: 21%;
+      text-align: right;
+      white-space: nowrap;
+      background: #fff;
+    }
+
+    .pm-grand-row td {
+      font-weight: 800;
+      font-size: 11.2px;
+      padding: 6px;
+    }
+
+    .pm-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 9.2px;
+      line-height: 1.38;
+    }
+
+    .pm-terms {
+      max-width: 68%;
+    }
+
+    .pm-sign-box {
+      text-align: center;
+      font-weight: 700;
+      font-size: 10.2px;
+      min-width: 170px;
+      padding-bottom: 4px;
+    }
+
+    /* ============================================================
+       FIRM 2: PUNJAB MOTOR WORKS LCV. DIVN. (Exact Original Layout)
+       ============================================================ */
+    .pmw-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .pmw-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      color: #111;
+    }
+
+    .pmw-meta {
+      font-size: 12.2px;
+      line-height: 1.38;
+      margin-top: 2px;
+    }
+
+    .pmw-logo-wrap {
+      text-align: right;
+    }
+
+    .pmw-logo {
+      max-height: 52px;
+      max-width: 205px;
+      object-fit: contain;
+    }
+
+    .pmw-qrow {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 4px 0 8px;
+    }
+
+    .pmw-qrow .q-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .pmw-qrow .q-right {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 175px;
+    }
+
+    .pmw-to-box {
+      background: var(--pmw-to-bg);
+      border: 1px solid #d0d0d0;
+      padding: 8px 12px;
+      min-height: 82px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+    }
+
+    .pmw-to-content {
+      white-space: pre-line;
+      margin-top: 4px;
+      padding-left: 16px;
+      line-height: 1.42;
+    }
+
+    .pmw-col-heads {
+      display: grid;
+      grid-template-columns: 74% 18% 8%;
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+
+    .pmw-col-heads span {
+      text-align: center;
+    }
+
+    .pmw-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.8px solid #1a1a1a;
+      font-size: 12.5px;
+      background: var(--pmw-paper);
+    }
+
+    .pmw-table td {
+      padding: 8px 10px;
+      vertical-align: middle;
+    }
+
+    .pmw-table td.full-spec {
+      width: 74%;
+    }
+
+    .pmw-table td.rs-col {
+      width: 18%;
+      border-left: 1.8px solid #1a1a1a;
+      text-align: right;
+      padding-right: 10px;
+      white-space: nowrap;
+    }
+
+    .pmw-table td.ps-col {
+      width: 8%;
+      border-left: 1px solid #1a1a1a;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .spec-line {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .spec-label {
+      font-weight: 600;
+      min-width: 128px;
+      color: #111;
+    }
+
+    .pmw-grand td {
+      border-top: 1.8px solid #1a1a1a;
+      font-weight: 700;
+      font-size: 13.2px;
+      padding: 10px 10px;
+    }
+
+    .pmw-sign {
+      text-align: right;
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-top: 52px;
+      padding-right: 6px;
+    }
+
+    .pmw-terms-note {
+      font-size: 11.2px;
+      font-weight: 700;
+      margin-top: 24px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #222;
+    }
+
+    .pmw-footer {
+      margin-top: auto;
+      padding-top: 10px;
+    }
+
+    .pmw-offices {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr 1.05fr 1.2fr 0.95fr;
+      gap: 6px;
+      font-size: 8.6px;
+      line-height: 1.32;
+    }
+
+    .pmw-office-col {
+      border-right: 1px solid #444;
+      padding-right: 6px;
+    }
+
+    .pmw-office-col:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .pmw-office-col strong {
+      display: block;
+      font-size: 9.2px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .pmw-ve-wrap {
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .pmw-ve-logo {
+      max-height: 36px;
+      max-width: 280px;
+      object-fit: contain;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- Exact Print / Save as PDF ---------- */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+      .app-header,
+      .panel {
+        display: none !important;
+      }
+      .workspace {
+        display: block;
+        margin: 0;
+        padding: 0;
+      }
+      .preview-wrapper {
+        padding: 0;
+        overflow: visible;
+      }
+      .a4-page {
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1>Quotation &amp; Proforma Invoice Generator</h1>
+    <div class="header-actions">
+      <button class="btn btn-secondary" type="button" onclick="resetForm()">Clear Fields</button>
+      <button class="btn btn-primary" type="button" onclick="window.print()">Save as PDF / Print</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar Controls -->
+    <aside class="panel">
+      <div class="step-title">1. Select Firm</div>
+      <div class="selector-grid">
+        <div class="select-card active" id="btn-pm" onclick="setFirm('pm')">
+          Punjab Mobility Pvt Ltd
+        </div>
+        <div class="select-card" id="btn-pmw" onclick="setFirm('pmw')">
+          Punjab Motor Works
+        </div>
+      </div>
+
+      <div class="step-title">2. Writing Style</div>
+      <div class="selector-grid">
+        <div class="select-card active" id="btn-typed" onclick="setStyle('typed')">
+          Computer Typed
+        </div>
+        <div class="select-card" id="btn-hand" onclick="setStyle('handwritten')">
+          Handwritten (Blue Ink)
+        </div>
+      </div>
+
+      <div class="step-title">3. Enter Details</div>
+
+      <!-- Shared Top Fields -->
+      <div class="form-grid" style="margin-bottom: 10px;">
+        <div class="form-group">
+          <label for="f-qno">Quotation No. (Self-typed)</label>
+          <input id="f-qno" type="text" placeholder="e.g. PM/12/00 or 150" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="f-date">Date</label>
+          <input id="f-date" type="text" placeholder="DD/MM/YYYY" oninput="syncAll()" />
+        </div>
+      </div>
+
+      <!-- Punjab Mobility Form -->
+      <div id="form-pm" class="form-grid">
+        <div class="form-group full">
+          <label for="pm-kindatt">Kind Att.</label>
+          <input id="pm-kindatt" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group full">
+          <label for="pm-name">Customer Name</label>
+          <input id="pm-name" type="text" placeholder="e.g. MOHD ALAM S/O CHHUNNU KHAN" oninput="syncAll()" />
+        </div>
+        <div class="form-group full">
+          <label for="pm-address">Address</label>
+          <textarea id="pm-address" placeholder="Full address with PIN code" oninput="syncAll()"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="pm-hyp">HYP. (Financier)</label>
+          <input id="pm-hyp" type="text" placeholder="e.g. HDB Financial Service Ltd." oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-gst">Cust GST No.</label>
+          <input id="pm-gst" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group full">
+          <label for="pm-exe">Exe. Name</label>
+          <input id="pm-exe" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-vprice">Vehicle Price (Incl. GST 5%)</label>
+          <input id="pm-vprice" type="text" placeholder="e.g. 9,76,608/-" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-disc1">Discount</label>
+          <input id="pm-disc1" type="text" placeholder="e.g. 30,608/-" oninput="syncAll()" />
+        </div>
+        <div class="form-group full">
+          <label for="pm-vcost">Vehicle Cost Inclusive GST @5%</label>
+          <input id="pm-vcost" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group full">
+          <label for="pm-model">Model</label>
+          <input id="pm-model" type="text" placeholder="e.g. EICHER PROX 3.5T C CBC DW T2XS" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-disc2">Model Discount</label>
+          <input id="pm-disc2" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-netprice">Net Price</label>
+          <input id="pm-netprice" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-qty">Qty</label>
+          <input id="pm-qty" type="text" value="1" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-wb">Wheelbase</label>
+          <input id="pm-wb" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-colour">Colour</label>
+          <input id="pm-colour" type="text" placeholder="WHITE" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-fuel">Fuel Type</label>
+          <input id="pm-fuel" type="text" placeholder="DIESEL" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-tyre">Tyre Size</label>
+          <input id="pm-tyre" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-body">Body Type</label>
+          <input id="pm-body" type="text" placeholder="CBC" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-gvw">GVW</label>
+          <input id="pm-gvw" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-power">Power</label>
+          <input id="pm-power" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-tcs">TCS (1%)</label>
+          <input id="pm-tcs" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-fab">Fabrication Cost</label>
+          <input id="pm-fab" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-hsrp">HSRP</label>
+          <input id="pm-hsrp" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-reg">Registration Fee</label>
+          <input id="pm-reg" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-ins">Insurance</label>
+          <input id="pm-ins" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-total">Total</label>
+          <input id="pm-total" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pm-grand">Grand Total (Rs.)</label>
+          <input id="pm-grand" type="text" placeholder="e.g. 9,46,000/-" oninput="syncAll()" />
+        </div>
+        <div class="form-group full">
+          <label for="pm-words">Grand Total in Words</label>
+          <input id="pm-words" type="text" placeholder="e.g. Nine lakh forty six Thousand only" oninput="syncAll()" />
+        </div>
+      </div>
+
+      <!-- Punjab Motor Works Form -->
+      <div id="form-pmw" class="form-grid hidden">
+        <div class="form-group full">
+          <label for="pmw-to">To (Name &amp; Address)</label>
+          <textarea id="pmw-to" placeholder="Customer name and address" oninput="syncAll()"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="pmw-cost-rs">Vehicle Cost (Rs.)</label>
+          <input id="pmw-cost-rs" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-cost-ps">Vehicle Cost (Ps.)</label>
+          <input id="pmw-cost-ps" type="text" value="00" oninput="syncAll()" />
+        </div>
+        <div class="form-group full">
+          <label for="pmw-model">Model</label>
+          <input id="pmw-model" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-body">Body Type</label>
+          <input id="pmw-body" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-wb">Wheel Base</label>
+          <input id="pmw-wb" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-colour">Colour</label>
+          <input id="pmw-colour" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-power">Power</label>
+          <input id="pmw-power" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-tyre">Tyre Size</label>
+          <input id="pmw-tyre" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-gvw">GVW</label>
+          <input id="pmw-gvw" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-amc">AMC Details</label>
+          <input id="pmw-amc" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-amc-rs">AMC Amount (Rs.)</label>
+          <input id="pmw-amc-rs" type="text" oninput="syncAll()" />
+        </div>
+        <div class="form-group">
+          <label for="pmw-ew">Extand Warranty Details</label>
+          <input id="pmw-ew" type="text" oninput="syncAll()" />
+        </div>
+        <div class="
